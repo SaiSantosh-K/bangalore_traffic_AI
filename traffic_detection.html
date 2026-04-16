@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bangalore Smart Traffic AI — ADGP Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0c10;
+  --surface: #111318;
+  --surface2: #181c24;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #e8eaf0;
+  --muted: #7a8099;
+  --accent: #3dd9a4;
+  --accent2: #4a9eff;
+  --warn: #ffb347;
+  --danger: #ff5c5c;
+  --purple: #a78bfa;
+  --font: 'Sora', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; font-size: 14px; }
+
+/* LAYOUT */
+.app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.sidebar { background: var(--surface); border-right: 1px solid var(--border); padding: 0; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
+.main { padding: 28px 28px 48px; overflow-y: auto; }
+
+/* SIDEBAR */
+.logo { padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
+.logo-title { font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; }
+.logo-sub { font-size: 10px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+.nav { padding: 12px 0; flex: 1; overflow-y: auto; }
+.nav-section { font-size: 9px; font-weight: 600; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; padding: 12px 18px 6px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 18px; cursor: pointer; font-size: 12.5px; color: var(--muted); transition: all 0.15s; border-left: 2px solid transparent; }
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.nav-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(61,217,164,0.06); }
+.nav-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.live-badge { margin-left: auto; background: rgba(255,92,92,0.18); color: var(--danger); font-size: 9px; font-family: var(--mono); padding: 2px 6px; border-radius: 3px; font-weight: 600; animation: blink 1.4s infinite; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:0.4} }
+.sidebar-footer { padding: 16px 18px; border-top: 1px solid var(--border); }
+.officer-badge { display: flex; align-items: center; gap: 10px; }
+.officer-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, #3dd9a4, #4a9eff); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #0a0c10; flex-shrink: 0; }
+.officer-name { font-size: 12px; font-weight: 600; color: var(--text); }
+.officer-rank { font-size: 10px; color: var(--muted); }
+
+/* PAGES */
+.page { display: none; }
+.page.active { display: block; }
+
+/* HEADER */
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: gap; }
+.page-title { font-size: 22px; font-weight: 700; color: var(--text); }
+.page-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.header-right { display: flex; align-items: center; gap: 10px; }
+.time-display { font-family: var(--mono); font-size: 13px; color: var(--accent); background: rgba(61,217,164,0.08); padding: 6px 12px; border-radius: 6px; border: 1px solid rgba(61,217,164,0.2); }
+
+/* STAT CARDS */
+.stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 24px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; position: relative; overflow: hidden; }
+.stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+.stat-card.c-green::before { background: var(--accent); }
+.stat-card.c-blue::before { background: var(--accent2); }
+.stat-card.c-warn::before { background: var(--warn); }
+.stat-card.c-danger::before { background: var(--danger); }
+.stat-label { font-size: 10px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+.stat-value { font-size: 28px; font-weight: 700; margin: 6px 0 2px; line-height: 1; }
+.stat-value.green { color: var(--accent); }
+.stat-value.blue { color: var(--accent2); }
+.stat-value.warn { color: var(--warn); }
+.stat-value.danger { color: var(--danger); }
+.stat-delta { font-size: 11px; color: var(--muted); }
+
+/* SECTION TITLE */
+.section-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+.section-title::after { content:''; flex:1; height:1px; background: var(--border); }
+
+/* TABLE */
+.table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; }
+th { font-size: 10px; font-family: var(--mono); text-transform: uppercase; color: var(--muted); padding: 12px 16px; text-align: left; background: var(--surface2); border-bottom: 1px solid var(--border); letter-spacing: 0.06em; }
+td { padding: 11px 16px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.025); }
+.plate { font-family: var(--mono); font-size: 12px; background: var(--surface2); border: 1px solid var(--border2); padding: 3px 8px; border-radius: 4px; color: var(--accent2); }
+.badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-family: var(--mono); padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+.badge-red { background: rgba(255,92,92,0.15); color: #ff7878; }
+.badge-warn { background: rgba(255,179,71,0.15); color: #ffb347; }
+.badge-green { background: rgba(61,217,164,0.15); color: #3dd9a4; }
+.badge-blue { background: rgba(74,158,255,0.15); color: #4a9eff; }
+.badge-purple { background: rgba(167,139,250,0.15); color: #a78bfa; }
+.fine-amt { font-family: var(--mono); font-weight: 600; }
+
+/* BUTTONS */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; font-family: var(--font); transition: all 0.15s; }
+.btn-primary { background: var(--accent); color: #0a0c10; }
+.btn-primary:hover { background: #2ec990; }
+.btn-outline { background: transparent; border: 1px solid var(--border2); color: var(--text); }
+.btn-outline:hover { background: var(--surface2); }
+.btn-danger { background: rgba(255,92,92,0.15); border: 1px solid rgba(255,92,92,0.3); color: var(--danger); }
+.btn-danger:hover { background: rgba(255,92,92,0.25); }
+
+/* GRID 2 COL */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 24px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+
+/* SIGNAL PANEL */
+.signal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.signal-box { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; text-align: center; }
+.signal-junction { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+.signal-light { width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.signal-green { background: rgba(61,217,164,0.25); border: 2px solid var(--accent); box-shadow: 0 0 10px rgba(61,217,164,0.4); }
+.signal-red { background: rgba(255,92,92,0.2); border: 2px solid rgba(255,92,92,0.6); }
+.signal-status-text { font-size: 11px; font-weight: 600; font-family: var(--mono); }
+
+/* AMBULANCE TRACKER */
+.amb-track { display: flex; align-items: center; gap: 14px; background: rgba(61,217,164,0.06); border: 1px solid rgba(61,217,164,0.2); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+.amb-icon { font-size: 24px; }
+.amb-info { flex: 1; }
+.amb-id { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 600; }
+.amb-dist { font-size: 13px; color: var(--text); margin-top: 2px; }
+.amb-route { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.progress-bar-wrap { height: 4px; background: var(--border); border-radius: 2px; margin-top: 8px; }
+.progress-bar { height: 4px; background: var(--accent); border-radius: 2px; transition: width 1s; }
+
+/* CORRUPTION MODULE */
+.alert-item { display: flex; gap: 12px; padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 10px; background: var(--surface2); align-items: flex-start; }
+.alert-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.alert-title { font-size: 13px; font-weight: 600; color: var(--text); }
+.alert-detail { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+.alert-severity { font-size: 10px; font-family: var(--mono); padding: 2px 7px; border-radius: 3px; font-weight: 600; }
+.sev-high { background: rgba(255,92,92,0.15); color: var(--danger); }
+.sev-med { background: rgba(255,179,71,0.15); color: var(--warn); }
+.alert-actions { margin-top: 8px; display: flex; gap: 8px; }
+
+/* FINE FORM */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+label { font-size: 11px; color: var(--muted); font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; }
+input, select, textarea { background: var(--surface2); border: 1px solid var(--border2); border-radius: 6px; padding: 9px 12px; color: var(--text); font-family: var(--font); font-size: 13px; outline: none; transition: border 0.15s; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+select option { background: var(--surface2); }
+
+/* CHART BARS */
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 100px; padding-top: 10px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bar { width: 100%; border-radius: 4px 4px 0 0; transition: height 0.5s; }
+.bar-label { font-size: 9px; color: var(--muted); font-family: var(--mono); text-align: center; }
+.bar-val { font-size: 9px; color: var(--muted); font-family: var(--mono); }
+
+/* MAP PLACEHOLDER */
+.map-area { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; height: 220px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+.map-grid { position: absolute; inset: 0; opacity: 0.15; background-image: linear-gradient(var(--border2) 1px, transparent 1px), linear-gradient(90deg, var(--border2) 1px, transparent 1px); background-size: 30px 30px; }
+.map-dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%,-50%); }
+.dot-pulse { animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{transform:translate(-50%,-50%) scale(1);opacity:1} 50%{transform:translate(-50%,-50%) scale(1.6);opacity:0.5} }
+.map-label { font-size: 10px; color: var(--muted); font-family: var(--mono); position: absolute; white-space: nowrap; }
+
+/* TOAST */
+.toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+.toast { background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 12px 16px; font-size: 12px; max-width: 300px; animation: slide-in 0.3s ease; display: flex; align-items: center; gap: 10px; }
+.toast.success { border-left: 3px solid var(--accent); }
+.toast.warning { border-left: 3px solid var(--warn); }
+.toast.error { border-left: 3px solid var(--danger); }
+@keyframes slide-in { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+
+/* TABS */
+.tabs { display: flex; gap: 2px; background: var(--surface2); border-radius: 7px; padding: 3px; margin-bottom: 18px; width: fit-content; }
+.tab { padding: 6px 14px; border-radius: 5px; font-size: 12px; cursor: pointer; color: var(--muted); transition: all 0.15s; }
+.tab.active { background: var(--surface); color: var(--text); font-weight: 600; }
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  .app{grid-template-columns:1fr;}
+  .sidebar{height:auto;position:static;flex-direction:row;flex-wrap:wrap;}
+  .stats-grid{grid-template-columns:1fr 1fr;}
+  .grid2{grid-template-columns:1fr;}
+  .form-row{grid-template-columns:1fr;}
+  .signal-grid{grid-template-columns:1fr 1fr;}
+}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:10px;}
+</style>
+</head>
+<body>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="logo">
+      <div class="logo-title">Traffic AI</div>
+      <div class="logo-sub">Bangalore Police · ADGP Control</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-section">Operations</div>
+      <div class="nav-item active" onclick="showPage('dashboard',this)">
+        <div class="nav-dot" style="background:var(--accent)"></div> Dashboard
+        <span class="live-badge">LIVE</span>
+      </div>
+      <div class="nav-item" onclick="showPage('violations',this)">
+        <div class="nav-dot" style="background:var(--danger)"></div> Violations Feed
+      </div>
+      <div class="nav-item" onclick="showPage('ambulance',this)">
+        <div class="nav-dot" style="background:var(--accent2)"></div> Ambulance Corridor
+      </div>
+      <div class="nav-section">Detection</div>
+      <div class="nav-item" onclick="showPage('helmet',this)">
+        <div class="nav-dot" style="background:var(--warn)"></div> Helmet & Seatbelt
+      </div>
+      <div class="nav-item" onclick="showPage('honking',this)">
+        <div class="nav-dot" style="background:var(--warn)"></div> Honking Monitor
+      </div>
+      <div class="nav-item" onclick="showPage('parking',this)">
+        <div class="nav-dot" style="background:var(--purple)"></div> Illegal Parking
+      </div>
+      <div class="nav-section">Integrity</div>
+      <div class="nav-item" onclick="showPage('corruption',this)">
+        <div class="nav-dot" style="background:var(--danger)"></div> Anti-Corruption
+        <span class="live-badge">2</span>
+      </div>
+      <div class="nav-section">Admin</div>
+      <div class="nav-item" onclick="showPage('issue_fine',this)">
+        <div class="nav-dot" style="background:var(--accent)"></div> Issue Fine
+      </div>
+      <div class="nav-item" onclick="showPage('analytics',this)">
+        <div class="nav-dot" style="background:var(--accent2)"></div> Analytics
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="officer-badge">
+        <div class="officer-avatar">R</div>
+        <div>
+          <div class="officer-name">ADGP Reddy</div>
+          <div class="officer-rank">Control Room · Bengaluru</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Command Dashboard</div>
+          <div class="page-sub">Real-time traffic AI overview · Bengaluru</div>
+        </div>
+        <div class="header-right">
+          <div class="time-display" id="clock">--:--:--</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card c-danger">
+          <div class="stat-label">Violations Today</div>
+          <div class="stat-value danger" id="s-violations">247</div>
+          <div class="stat-delta">↑ 18 in last hour</div>
+        </div>
+        <div class="stat-card c-green">
+          <div class="stat-label">Fines Collected (₹)</div>
+          <div class="stat-value green" id="s-fines">1,23,500</div>
+          <div class="stat-delta">↑ ₹4,200 in last hour</div>
+        </div>
+        <div class="stat-card c-blue">
+          <div class="stat-label">Active Cameras</div>
+          <div class="stat-value blue">142</div>
+          <div class="stat-delta">138 online · 4 maintenance</div>
+        </div>
+        <div class="stat-card c-warn">
+          <div class="stat-label">Corruption Alerts</div>
+          <div class="stat-value warn">2</div>
+          <div class="stat-delta">⚠ Needs review</div>
+        </div>
+      </div>
+
+      <div class="section-title">Live Violation Map — Bengaluru</div>
+      <div class="map-area" style="margin-bottom:24px;">
+        <div class="map-grid"></div>
+        <!-- Junctions -->
+        <div class="map-dot dot-pulse" style="background:var(--danger);top:35%;left:42%;"><span class="map-label" style="top:13px;left:5px;">Silk Board</span></div>
+        <div class="map-dot dot-pulse" style="background:var(--warn);top:50%;left:60%;animation-delay:0.5s;"><span class="map-label" style="top:13px;left:5px;">Marathahalli</span></div>
+        <div class="map-dot" style="background:var(--accent);top:65%;left:35%;"><span class="map-label" style="top:13px;left:5px;">Electronic City</span></div>
+        <div class="map-dot dot-pulse" style="background:var(--danger);top:28%;left:65%;animation-delay:0.8s;"><span class="map-label" style="top:13px;left:5px;">KR Puram</span></div>
+        <div class="map-dot" style="background:var(--accent2);top:45%;left:28%;"><span class="map-label" style="top:13px;left:5px;">Vijayanagar</span></div>
+        <div class="map-dot dot-pulse" style="background:var(--warn);top:22%;left:48%;animation-delay:1.1s;"><span class="map-label" style="top:13px;left:5px;">Hebbal</span></div>
+        <div style="position:absolute;bottom:10px;left:14px;display:flex;gap:12px;">
+          <span style="font-size:10px;color:var(--danger);font-family:var(--mono);">⬤ High Violations</span>
+          <span style="font-size:10px;color:var(--warn);font-family:var(--mono);">⬤ Medium</span>
+          <span style="font-size:10px;color:var(--accent);font-family:var(--mono);">⬤ Low</span>
+          <span style="font-size:10px;color:var(--accent2);font-family:var(--mono);">⬤ Ambulance Active</span>
+        </div>
+      </div>
+
+      <div class="section-title">Recent Detections</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th><th>Number Plate</th><th>Violation</th><th>Location</th><th>Fine (₹)</th><th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="recentTable">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- VIOLATIONS PAGE -->
+    <div class="page" id="page-violations">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Violations Feed</div>
+          <div class="page-sub">All detected traffic violations — live AI feed</div>
+        </div>
+        <div class="header-right">
+          <button class="btn btn-primary" onclick="simulateViolation()">+ Simulate Detection</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" onclick="filterViolations('all',this)">All</div>
+        <div class="tab" onclick="filterViolations('signal',this)">Signal Jump</div>
+        <div class="tab" onclick="filterViolations('honk',this)">Honking</div>
+        <div class="tab" onclick="filterViolations('helmet',this)">Helmet / Belt</div>
+        <div class="tab" onclick="filterViolations('parking',this)">Parking</div>
+        <div class="tab" onclick="filterViolations('phone',this)">Phone Use</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Time</th><th>Plate</th><th>Violation</th><th>Location</th><th>Evidence</th><th>Fine (₹)</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="violationsTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- AMBULANCE PAGE -->
+    <div class="page" id="page-ambulance">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Ambulance Green Corridor</div>
+          <div class="page-sub">Auto-signal override within 1 km radius of ambulance</div>
+        </div>
+        <div class="header-right">
+          <button class="btn btn-primary" onclick="addAmbulance()">+ Register Ambulance</button>
+        </div>
+      </div>
+
+      <div id="ambList"></div>
+
+      <div class="section-title">Signal Status — Active Corridor</div>
+      <div class="signal-grid" id="signalGrid"></div>
+
+      <div style="margin-top:18px;" class="card">
+        <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text);">How it works</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            <div style="width:22px;height:22px;border-radius:50%;background:rgba(74,158,255,0.2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent2);flex-shrink:0;">1</div>
+            <div style="font-size:13px;color:var(--muted);">Ambulance GPS + siren microphone detected by roadside sensors</div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            <div style="width:22px;height:22px;border-radius:50%;background:rgba(74,158,255,0.2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent2);flex-shrink:0;">2</div>
+            <div style="font-size:13px;color:var(--muted);">AI calculates route and identifies all signals within 1 km</div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            <div style="width:22px;height:22px;border-radius:50%;background:rgba(74,158,255,0.2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent2);flex-shrink:0;">3</div>
+            <div style="font-size:13px;color:var(--muted);">All signals on route switched to GREEN automatically</div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:flex-start;">
+            <div style="width:22px;height:22px;border-radius:50%;background:rgba(74,158,255,0.2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--accent2);flex-shrink:0;">4</div>
+            <div style="font-size:13px;color:var(--muted);">Signals return to normal cycle once ambulance passes</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HELMET PAGE -->
+    <div class="page" id="page-helmet">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Helmet & Seatbelt Detection</div>
+          <div class="page-sub">AI vision model — camera feed analysis at intersections</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card c-danger">
+          <div class="stat-label">No Helmet Today</div>
+          <div class="stat-value danger">89</div>
+          <div class="stat-delta">Two-wheeler riders</div>
+        </div>
+        <div class="stat-card c-warn">
+          <div class="stat-label">No Seatbelt (Driver)</div>
+          <div class="stat-value warn">54</div>
+          <div class="stat-delta">Four-wheeler drivers</div>
+        </div>
+        <div class="stat-card c-warn">
+          <div class="stat-label">No Seatbelt (Passenger)</div>
+          <div class="stat-value warn">31</div>
+          <div class="stat-delta">Rear seat included</div>
+        </div>
+        <div class="stat-card c-green">
+          <div class="stat-label">Fines Issued</div>
+          <div class="stat-value green">₹1,74,000</div>
+          <div class="stat-delta">₹1000–2000 per violation</div>
+        </div>
+      </div>
+
+      <div class="section-title">Detection Log</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Plate</th><th>Type</th><th>Occupants</th><th>Location</th><th>Fine</th><th>Status</th></tr></thead>
+          <tbody id="helmetTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- HONKING PAGE -->
+    <div class="page" id="page-honking">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Honking Monitor</div>
+          <div class="page-sub">Sound AI — roadside microphones detect unnecessary honking patterns</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text);">Live Noise Level — MG Road</div>
+          <div style="display:flex;align-items:flex-end;gap:3px;height:80px;" id="noiseViz">
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:8px;font-family:var(--mono);">Current: <span id="noiseLevel" style="color:var(--warn);">--</span> dB · Threshold: 85 dB</div>
+        </div>
+        <div class="card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text);">Today's Honking Statistics</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;color:var(--muted);">Total horn events</span>
+              <span style="font-family:var(--mono);font-weight:600;color:var(--text);">1,847</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;color:var(--muted);">Unnecessary (AI flagged)</span>
+              <span style="font-family:var(--mono);font-weight:600;color:var(--danger);">342</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;color:var(--muted);">Plates identified</span>
+              <span style="font-family:var(--mono);font-weight:600;color:var(--warn);">218</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;color:var(--muted);">Fines issued</span>
+              <span style="font-family:var(--mono);font-weight:600;color:var(--accent);">₹2,18,000</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Honking Violations Log</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Plate</th><th>Duration (sec)</th><th>dB Level</th><th>Location</th><th>Fine</th><th>Status</th></tr></thead>
+          <tbody id="honkTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PARKING PAGE -->
+    <div class="page" id="page-parking">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Illegal Parking Detection</div>
+          <div class="page-sub">AI detects vehicles parked in no-parking zones, footpaths, road sides</div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card c-danger">
+          <div class="stat-label">Currently Parked Illegally</div>
+          <div class="stat-value danger">34</div>
+          <div class="stat-delta">Live detection</div>
+        </div>
+        <div class="stat-card c-warn">
+          <div class="stat-label">Tow Truck Dispatched</div>
+          <div class="stat-value warn">8</div>
+          <div class="stat-delta">En route to locations</div>
+        </div>
+        <div class="stat-card c-green">
+          <div class="stat-label">Fines Today</div>
+          <div class="stat-value green">₹85,000</div>
+          <div class="stat-delta">₹500–2500 per violation</div>
+        </div>
+        <div class="stat-card c-blue">
+          <div class="stat-label">Zones Monitored</div>
+          <div class="stat-value blue">68</div>
+          <div class="stat-delta">No-parking zones</div>
+        </div>
+      </div>
+
+      <div class="section-title">Current Illegal Parking</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Plate</th><th>Vehicle Type</th><th>Zone</th><th>Duration</th><th>Action</th><th>Fine</th></tr></thead>
+          <tbody id="parkingTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CORRUPTION PAGE -->
+    <div class="page" id="page-corruption">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Anti-Corruption Monitor</div>
+          <div class="page-sub">Body-cam AI + audio analysis · All checkpoint interactions recorded</div>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-bottom:24px;">
+        <div class="card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:4px;color:var(--text);">How it detects bribery</div>
+          <div style="font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px;">
+            ◆ Body-cam on each officer records all interactions<br>
+            ◆ Audio AI detects keywords related to cash, payments<br>
+            ◆ Computer vision flags cash/object hand exchanges<br>
+            ◆ If citizen's vehicle was flagged → no fine issued = alert<br>
+            ◆ All footage stored securely, accessible only to ADGP
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text);">Today's Integrity Stats</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;">
+              <span style="font-size:12px;color:var(--muted);">Officers monitored</span>
+              <span style="font-family:var(--mono);font-weight:600;color:var(--text);">142</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
+              <span style="font-size:12px;color:var(--muted);">Alerts flagged</span>
+              <span style="font-family:var(--mono);font-weight:600;color:var(--danger);">2</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
+              <span style="font-size:12px;color:var(--muted);">Under investigation</span>
+              <span style="font-family:var(--mono);font-weight:600;color:var(--warn);">1</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
+              <span style="font-size:12px;color:var(--muted);">Clean interactions</span>
+              <span style="font-family:var(--mono);font-weight:600;color:var(--accent);">99.98%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Active Alerts — Requires Your Review</div>
+
+      <div class="alert-item" style="border-color:rgba(255,92,92,0.3);">
+        <div class="alert-icon">🚨</div>
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <div class="alert-title">Possible cash exchange detected</div>
+            <span class="alert-severity sev-high">HIGH</span>
+          </div>
+          <div class="alert-detail">
+            Officer Badge #BCP-2241 · Silk Board Checkpoint · 09:14 AM<br>
+            Vehicle KA-01-AB-5678 was stopped for signal violation. AI detected hand-to-hand object exchange. No fine was subsequently logged in the system. Audio flagged the phrase "solve maadi" (Kannada: "settle it"). Confidence: 87%
+          </div>
+          <div class="alert-actions">
+            <button class="btn btn-danger" onclick="reviewAlert(this,'2241')">Review Footage</button>
+            <button class="btn btn-outline" onclick="dismissAlert(this)">Mark as False Positive</button>
+            <button class="btn btn-outline" onclick="escalateAlert(this,'2241')">Escalate to DGP</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="alert-item" style="border-color:rgba(255,179,71,0.3);">
+        <div class="alert-icon">⚠️</div>
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+            <div class="alert-title">Unusual pattern — multiple waivers</div>
+            <span class="alert-severity sev-med">MEDIUM</span>
+          </div>
+          <div class="alert-detail">
+            Officer Badge #BCP-1887 · Hebbal Flyover · 7:30 AM – 11:00 AM<br>
+            3 separate vehicles stopped for violations. All 3 were released without fines being recorded in the system. No body-cam cash exchange detected, but pattern is statistically unusual. Confidence: 64%
+          </div>
+          <div class="alert-actions">
+            <button class="btn btn-danger" onclick="reviewAlert(this,'1887')">Review Footage</button>
+            <button class="btn btn-outline" onclick="dismissAlert(this)">Mark as False Positive</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:24px;">Officer Interaction History (Last 24h)</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Officer Badge</th><th>Checkpoint</th><th>Vehicle Stopped</th><th>Fine Issued</th><th>AI Flag</th></tr></thead>
+          <tbody>
+            <tr><td>09:14</td><td style="font-family:var(--mono);">BCP-2241</td><td>Silk Board</td><td><span class="plate">KA-01-AB-5678</span></td><td><span class="badge badge-red">None</span></td><td><span class="badge badge-red">Flagged</span></td></tr>
+            <tr><td>09:45</td><td style="font-family:var(--mono);">BCP-0312</td><td>MG Road</td><td><span class="plate">KA-02-MG-1122</span></td><td><span class="badge badge-green">₹500</span></td><td><span class="badge badge-green">Clean</span></td></tr>
+            <tr><td>10:20</td><td style="font-family:var(--mono);">BCP-1887</td><td>Hebbal</td><td><span class="plate">KA-05-HB-3344</span></td><td><span class="badge badge-red">None</span></td><td><span class="badge badge-warn">Suspicious</span></td></tr>
+            <tr><td>11:05</td><td style="font-family:var(--mono);">BCP-0555</td><td>Electronic City</td><td><span class="plate">KA-03-EC-7788</span></td><td><span class="badge badge-green">₹1000</span></td><td><span class="badge badge-green">Clean</span></td></tr>
+            <tr><td>11:30</td><td style="font-family:var(--mono);">BCP-1887</td><td>Hebbal</td><td><span class="plate">KA-01-HB-2233</span></td><td><span class="badge badge-red">None</span></td><td><span class="badge badge-warn">Suspicious</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ISSUE FINE PAGE -->
+    <div class="page" id="page-issue_fine">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Issue Fine</div>
+          <div class="page-sub">Manually issue a fine or review an AI-generated penalty</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div style="font-size:14px;font-weight:600;margin-bottom:16px;color:var(--text);">Fine Details</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Number Plate</label>
+              <input type="text" id="f-plate" placeholder="KA-01-XX-0000" oninput="autoLookup()" />
+            </div>
+            <div class="form-group">
+              <label>Violation Type</label>
+              <select id="f-type" onchange="updateFineAmt()">
+                <option value="">-- Select --</option>
+                <option value="signal">Signal jumping — ₹500</option>
+                <option value="helmet">No helmet — ₹1000</option>
+                <option value="seatbelt">No seatbelt — ₹1000</option>
+                <option value="honk">Unnecessary honking — ₹1000</option>
+                <option value="parking">Illegal parking — ₹500</option>
+                <option value="phone">Phone while driving — ₹5000</option>
+                <option value="triple">Triple riding — ₹100</option>
+                <option value="speed">Overspeeding — ₹2000</option>
+                <option value="wrong_lane">Wrong lane — ₹500</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Location</label>
+              <input type="text" id="f-loc" placeholder="Junction / Road name" />
+            </div>
+            <div class="form-group">
+              <label>Fine Amount (₹)</label>
+              <input type="number" id="f-amount" placeholder="0" />
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:14px;">
+            <label>Notes / Evidence Reference</label>
+            <textarea id="f-notes" rows="3" placeholder="Camera ID, timestamp, any extra notes..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="issueFine()" style="width:100%;justify-content:center;">Issue Fine & Notify Owner</button>
+        </div>
+
+        <div class="card">
+          <div style="font-size:14px;font-weight:600;margin-bottom:16px;color:var(--text);">Vehicle Owner Lookup</div>
+          <div id="ownerCard" style="font-size:13px;color:var(--muted);">Enter a number plate to auto-lookup owner details.</div>
+        </div>
+      </div>
+
+      <div class="section-title" style="margin-top:8px;">Fines Issued Today</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fine ID</th><th>Plate</th><th>Owner</th><th>Violation</th><th>Amount</th><th>Status</th><th>Time</th></tr></thead>
+          <tbody id="fineTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ANALYTICS PAGE -->
+    <div class="page" id="page-analytics">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Analytics</div>
+          <div class="page-sub">Trends, hotspots, revenue, compliance improvement</div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:16px;color:var(--text);">Violations by Type — Today</div>
+          <div class="bar-chart" id="barChart"></div>
+        </div>
+        <div class="card">
+          <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--text);">Top Violation Hotspots</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:12px;color:var(--muted);min-width:130px;">Silk Board</span>
+              <div style="flex:1;height:6px;background:var(--border);border-radius:3px;"><div style="width:82%;height:100%;background:var(--danger);border-radius:3px;"></div></div>
+              <span style="font-size:11px;font-family:var(--mono);color:var(--danger);">82</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:12px;color:var(--muted);min-width:130px;">Marathahalli</span>
+              <div style="flex:1;height:6px;background:var(--border);border-radius:3px;"><div style="width:65%;height:100%;background:var(--warn);border-radius:3px;"></div></div>
+              <span style="font-size:11px;font-family:var(--mono);color:var(--warn);">65</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:12px;color:var(--muted);min-width:130px;">Hebbal</span>
+              <div style="flex:1;height:6px;background:var(--border);border-radius:3px;"><div style="width:54%;height:100%;background:var(--warn);border-radius:3px;"></div></div>
+              <span style="font-size:11px;font-family:var(--mono);color:var(--warn);">54</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:12px;color:var(--muted);min-width:130px;">KR Puram</span>
+              <div style="flex:1;height:6px;background:var(--border);border-radius:3px;"><div style="width:41%;height:100%;background:var(--accent2);border-radius:3px;"></div></div>
+              <span style="font-size:11px;font-family:var(--mono);color:var(--accent2);">41</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:12px;color:var(--muted);min-width:130px;">MG Road</span>
+              <div style="flex:1;height:6px;background:var(--border);border-radius:3px;"><div style="width:30%;height:100%;background:var(--accent);border-radius:3px;"></div></div>
+              <span style="font-size:11px;font-family:var(--mono);color:var(--accent);">30</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card c-green">
+          <div class="stat-label">Total Revenue (Month)</div>
+          <div class="stat-value green">₹38.4L</div>
+          <div class="stat-delta">↑ 23% vs last month</div>
+        </div>
+        <div class="stat-card c-blue">
+          <div class="stat-label">Compliance Rate</div>
+          <div class="stat-value blue">73%</div>
+          <div class="stat-delta">↑ 8% since AI launch</div>
+        </div>
+        <div class="stat-card c-warn">
+          <div class="stat-label">Repeat Offenders</div>
+          <div class="stat-value warn">142</div>
+          <div class="stat-delta">3+ violations this month</div>
+        </div>
+        <div class="stat-card c-green">
+          <div class="stat-label">Accidents This Week</div>
+          <div class="stat-value green">↓ 31%</div>
+          <div class="stat-delta">Compared to same week last month</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end main -->
+</div><!-- end app -->
+
+<script>
+// ==================== DATA ====================
+const plates = ['KA-01-MF-2341','KA-02-AB-7891','KA-05-CD-3322','KA-03-XY-5567','KA-01-HH-9910','KA-04-ZZ-1188','KA-02-MG-0034','KA-01-BB-6677','KA-09-TT-4455','KA-06-RR-8821','KA-07-NN-2244','KA-03-KK-3399'];
+const owners = {'KA-01-MF-2341':'Rajesh Kumar','KA-02-AB-7891':'Priya Sharma','KA-05-CD-3322':'Mohammed Irfan','KA-03-XY-5567':'Anitha Rao','KA-01-HH-9910':'Suresh Gowda','KA-04-ZZ-1188':'Kavitha Nair','KA-02-MG-0034':'Vikram Bhat','KA-01-BB-6677':'Deepa Menon','KA-09-TT-4455':'Santhosh Reddy','KA-06-RR-8821':'Lakshmi Devi','KA-07-NN-2244':'Arjun Singh','KA-03-KK-3399':'Meera Iyer'};
+const phones = {'KA-01-MF-2341':'98441 12341','KA-02-AB-7891':'97312 56789','KA-05-CD-3322':'99001 34567','KA-03-XY-5567':'98761 87654','KA-01-HH-9910':'80559 11223','KA-04-ZZ-1188':'99860 44556','KA-02-MG-0034':'88017 99887','KA-01-BB-6677':'97407 33445','KA-09-TT-4455':'98453 66778','KA-06-RR-8821':'90360 22334','KA-07-NN-2244':'95359 55667','KA-03-KK-3399':'98452 88990'};
+
+const violationTypes = [
+  {key:'signal',label:'Red light jump',fine:500,color:'badge-red',tag:'signal'},
+  {key:'helmet',label:'No helmet',fine:1000,color:'badge-warn',tag:'helmet'},
+  {key:'seatbelt',label:'No seatbelt',fine:1000,color:'badge-warn',tag:'helmet'},
+  {key:'honk',label:'Unnecessary honking',fine:1000,color:'badge-warn',tag:'honk'},
+  {key:'parking',label:'Illegal parking',fine:500,color:'badge-purple',tag:'parking'},
+  {key:'phone',label:'Phone while driving',fine:5000,color:'badge-red',tag:'phone'},
+  {key:'triple',label:'Triple riding',fine:100,color:'badge-warn',tag:'helmet'},
+  {key:'speed',label:'Overspeeding',fine:2000,color:'badge-red',tag:'signal'},
+  {key:'wrong_lane',label:'Wrong lane',fine:500,color:'badge-blue',tag:'signal'},
+];
+
+const junctions = ['Silk Board','Marathahalli Bridge','Hebbal Flyover','MG Road','KR Puram','Whitefield Main Rd','Electronic City Toll','Vijayanagar Circle','Koramangala 80ft','Indiranagar 100ft Rd','Bannerghatta Rd','Hosur Road Toll'];
+
+let allViolations = [];
+let issuedFines = [];
+let fineCounter = 1001;
+
+function randPlate(){ return plates[Math.floor(Math.random()*plates.length)]; }
+function randJunction(){ return junctions[Math.floor(Math.random()*junctions.length)]; }
+function randViolation(){ return violationTypes[Math.floor(Math.random()*violationTypes.length)]; }
+function nowTime(){ const d=new Date(); return d.toTimeString().slice(0,8); }
+function nowTimeShort(){ const d=new Date(); return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0'); }
+
+// ==================== NAV ====================
+function showPage(id, el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if(el) el.classList.add('active');
+}
+
+// ==================== CLOCK ====================
+function updateClock(){
+  const el = document.getElementById('clock');
+  if(el) el.textContent = new Date().toLocaleTimeString('en-IN',{hour12:false});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ==================== TOAST ====================
+function toast(msg, type='success'){
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${type==='success'?'✓':type==='warning'?'⚠':'!'}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+}
+
+// ==================== VIOLATIONS TABLE ====================
+function generateViolations(n){
+  const rows=[];
+  for(let i=0;i<n;i++){
+    const v=randViolation(); const p=randPlate();
+    rows.push({id:'VIO-'+(2000+i),time:nowTimeShort(),plate:p,violation:v,location:randJunction(),fine:v.fine,status:'Pending'});
+  }
+  return rows;
+}
+
+function renderViolationsTable(data){
+  const tb=document.getElementById('violationsTable');
+  if(!tb)return;
+  tb.innerHTML=data.map(r=>`
+    <tr data-tag="${r.violation.tag}">
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${r.id}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${r.time}</td>
+      <td><span class="plate">${r.plate}</span></td>
+      <td><span class="badge ${r.violation.color}">${r.violation.label}</span></td>
+      <td style="font-size:12px;color:var(--muted);">${r.location}</td>
+      <td><span class="badge badge-blue">📷 CAM</span></td>
+      <td><span class="fine-amt" style="color:var(--accent);">₹${r.fine.toLocaleString()}</span></td>
+      <td><button class="btn btn-outline" style="font-size:11px;padding:4px 10px;" onclick="markFined(this,'${r.plate}','${r.violation.label}',${r.fine})">Fine →</button></td>
+    </tr>
+  `).join('');
+}
+
+function filterViolations(tag, el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#violationsTable tr').forEach(r=>{
+    r.style.display=(tag==='all'||r.dataset.tag===tag)?'':'none';
+  });
+}
+
+function markFined(btn, plate, type, amt){
+  btn.textContent='✓ Fined';
+  btn.disabled=true;
+  btn.style.color='var(--accent)';
+  toast(`Fine ₹${amt} issued to ${plate} — SMS sent to owner`,'success');
+}
+
+function simulateViolation(){
+  const v=randViolation(); const p=randPlate();
+  const row={id:'VIO-'+(2000+allViolations.length),time:nowTimeShort(),plate:p,violation:v,location:randJunction(),fine:v.fine,status:'Pending'};
+  allViolations.unshift(row);
+  renderViolationsTable(allViolations.slice(0,30));
+  toast(`New violation detected: ${v.label} · ${p}`,'warning');
+}
+
+// ==================== RECENT TABLE (DASHBOARD) ====================
+function renderRecentTable(){
+  const data=generateViolations(8);
+  const tb=document.getElementById('recentTable');
+  if(!tb)return;
+  tb.innerHTML=data.map(r=>`
+    <tr>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${r.time}</td>
+      <td><span class="plate">${r.plate}</span></td>
+      <td><span class="badge ${r.violation.color}">${r.violation.label}</span></td>
+      <td style="font-size:12px;color:var(--muted);">${r.location}</td>
+      <td><span class="fine-amt" style="color:var(--accent);">₹${r.fine.toLocaleString()}</span></td>
+      <td><span class="badge badge-warn">Pending</span></td>
+    </tr>
+  `).join('');
+}
+
+// ==================== AMBULANCE ====================
+const ambulances=[
+  {id:'AMB-KA-001',dist:0.3,route:'Silk Board → Victoria Hospital',progress:70},
+  {id:'AMB-KA-002',dist:0.8,route:'Marathahalli → Manipal Hospital',progress:20},
+];
+const signalData=[
+  {name:'Silk Board Jn',green:true},{name:'BTM Layout',green:true},{name:'Jayadeva Flyover',green:true},
+  {name:'Lal Bagh Gate',green:false},{name:'Richmond Circle',green:false},{name:'Cubbon Park',green:false},
+];
+
+function renderAmbulance(){
+  const el=document.getElementById('ambList');
+  if(!el)return;
+  el.innerHTML=ambulances.map(a=>`
+    <div class="amb-track">
+      <div class="amb-icon">🚑</div>
+      <div class="amb-info" style="flex:1;">
+        <div class="amb-id">${a.id}</div>
+        <div class="amb-dist">${a.dist} km away · Corridor ACTIVE</div>
+        <div class="amb-route">${a.route}</div>
+        <div class="progress-bar-wrap"><div class="progress-bar" style="width:${a.progress}%"></div></div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:11px;font-family:var(--mono);color:var(--accent);">ETA: ${Math.round((1-a.progress/100)*8+2)} min</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">Route cleared</div>
+      </div>
+    </div>
+  `).join('');
+
+  const sg=document.getElementById('signalGrid');
+  if(!sg)return;
+  sg.innerHTML=signalData.map(s=>`
+    <div class="signal-box">
+      <div class="signal-junction">${s.name}</div>
+      <div class="signal-light ${s.green?'signal-green':'signal-red'}">${s.green?'🟢':'🔴'}</div>
+      <div class="signal-status-text" style="color:${s.green?'var(--accent)':'var(--danger)'};">${s.green?'GREEN':'NORMAL'}</div>
+      ${s.green?'<div style="font-size:10px;color:var(--muted);margin-top:4px;">Ambulance priority</div>':''}
+    </div>
+  `).join('');
+}
+
+function addAmbulance(){
+  toast('Ambulance AMB-KA-003 registered · Whitefield → St John\'s Hospital · Corridor activating...','warning');
+  setTimeout(()=>toast('All signals on route switched to GREEN ✓','success'),1500);
+}
+
+// ==================== HELMET TABLE ====================
+function renderHelmetTable(){
+  const types=[
+    {type:'No helmet (rider)',color:'badge-red',fine:1000},
+    {type:'No helmet (pillion)',color:'badge-red',fine:1000},
+    {type:'No seatbelt (driver)',color:'badge-warn',fine:1000},
+    {type:'No seatbelt (passenger)',color:'badge-warn',fine:1000},
+  ];
+  const tb=document.getElementById('helmetTable');
+  if(!tb)return;
+  tb.innerHTML=Array.from({length:8},(_,i)=>{
+    const t=types[i%types.length]; const p=randPlate();
+    return `<tr>
+      <td style="font-size:12px;color:var(--muted);">${nowTimeShort()}</td>
+      <td><span class="plate">${p}</span></td>
+      <td><span class="badge ${t.color}">${t.type}</span></td>
+      <td style="font-size:12px;color:var(--muted);">1–2</td>
+      <td style="font-size:12px;color:var(--muted);">${randJunction()}</td>
+      <td><span class="fine-amt" style="color:var(--accent);">₹${t.fine.toLocaleString()}</span></td>
+      <td><span class="badge badge-green">Sent</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ==================== HONKING ====================
+function renderHonkTable(){
+  const tb=document.getElementById('honkTable');
+  if(!tb)return;
+  tb.innerHTML=Array.from({length:8},(_,i)=>{
+    const p=randPlate(); const db=Math.floor(88+Math.random()*20); const dur=Math.floor(3+Math.random()*15);
+    return `<tr>
+      <td style="font-size:12px;color:var(--muted);">${nowTimeShort()}</td>
+      <td><span class="plate">${p}</span></td>
+      <td style="font-family:var(--mono);">${dur}s</td>
+      <td style="font-family:var(--mono);color:var(--danger);">${db} dB</td>
+      <td style="font-size:12px;color:var(--muted);">${randJunction()}</td>
+      <td><span class="fine-amt" style="color:var(--accent);">₹1,000</span></td>
+      <td><span class="badge badge-green">SMS Sent</span></td>
+    </tr>`;
+  }).join('');
+}
+
+let noiseInterval;
+function startNoiseViz(){
+  const el=document.getElementById('noiseViz');
+  const lvl=document.getElementById('noiseLevel');
+  if(!el)return;
+  if(noiseInterval) clearInterval(noiseInterval);
+  noiseInterval=setInterval(()=>{
+    const db=Math.floor(72+Math.random()*35);
+    if(lvl) lvl.textContent=db;
+    const bar=document.createElement('div');
+    bar.style.cssText=`width:100%;background:${db>85?'var(--danger)':'var(--accent)'};border-radius:2px 2px 0 0;height:${Math.floor(db/1.3)}px;transition:height 0.3s;flex:1;`;
+    el.appendChild(bar);
+    if(el.children.length>22) el.removeChild(el.firstChild);
+  },400);
+}
+
+// ==================== PARKING ====================
+function renderParkingTable(){
+  const tb=document.getElementById('parkingTable');
+  if(!tb)return;
+  const types=['Car','Motorcycle','Auto','Truck','Van'];
+  const zones=['Footpath','No-parking zone','Bus stop area','Junction box','Hospital zone','School zone'];
+  const actions=['Tow dispatched','Fine issued','Warning given','Tow dispatched'];
+  tb.innerHTML=Array.from({length:8},(_,i)=>{
+    const p=randPlate(); const mins=Math.floor(15+Math.random()*120);
+    const action=actions[i%actions.length];
+    return `<tr>
+      <td><span class="plate">${p}</span></td>
+      <td style="font-size:12px;color:var(--muted);">${types[i%types.length]}</td>
+      <td><span class="badge badge-red">${zones[i%zones.length]}</span></td>
+      <td style="font-family:var(--mono);color:var(--warn);">${mins} min</td>
+      <td><span class="badge ${action.includes('Tow')?'badge-red':'badge-warn'}">${action}</span></td>
+      <td><span class="fine-amt" style="color:var(--accent);">₹${(500+Math.floor(Math.random()*4)*500).toLocaleString()}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ==================== FINE ISSUING ====================
+const fineAmounts={signal:500,helmet:1000,seatbelt:1000,honk:1000,parking:500,phone:5000,triple:100,speed:2000,wrong_lane:500};
+function updateFineAmt(){
+  const sel=document.getElementById('f-type').value;
+  if(sel && fineAmounts[sel]) document.getElementById('f-amount').value=fineAmounts[sel];
+}
+
+function autoLookup(){
+  const plate=document.getElementById('f-plate').value.toUpperCase().trim();
+  const el=document.getElementById('ownerCard');
+  if(!el)return;
+  const name=owners[plate];
+  if(name){
+    el.innerHTML=`
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+        <div style="width:38px;height:38px;border-radius:50%;background:rgba(74,158,255,0.2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--accent2);">${name[0]}</div>
+        <div>
+          <div style="font-size:14px;font-weight:600;color:var(--text);">${name}</div>
+          <div style="font-size:12px;color:var(--muted);">Registered owner</div>
+        </div>
+      </div>
+      <table style="width:100%;font-size:12px;">
+        <tr><td style="color:var(--muted);padding:4px 0;">Plate</td><td style="font-family:var(--mono);color:var(--accent2);">${plate}</td></tr>
+        <tr><td style="color:var(--muted);padding:4px 0;">Phone</td><td style="color:var(--text);">${phones[plate]||'N/A'}</td></tr>
+        <tr><td style="color:var(--muted);padding:4px 0;">Vehicle</td><td style="color:var(--text);">Karnataka Registration</td></tr>
+        <tr><td style="color:var(--muted);padding:4px 0;">Past fines</td><td style="color:var(--warn);">${Math.floor(Math.random()*4)} unpaid</td></tr>
+      </table>
+    `;
+  } else {
+    el.innerHTML=`<span style="font-size:13px;color:var(--muted);">Plate not found in database. Check format: KA-01-XX-0000</span>`;
+  }
+}
+
+function issueFine(){
+  const plate=document.getElementById('f-plate').value.trim().toUpperCase();
+  const type=document.getElementById('f-type');
+  const amt=document.getElementById('f-amount').value;
+  const loc=document.getElementById('f-loc').value;
+  if(!plate||!type.value||!amt){ toast('Please fill all required fields','error'); return; }
+  const vLabel=type.options[type.selectedIndex].text.split('—')[0].trim();
+  const name=owners[plate]||'Unknown Owner';
+  issuedFines.unshift({id:'FIN-'+fineCounter++,plate,owner:name,type:vLabel,amt:parseInt(amt),status:'Unpaid',time:nowTimeShort()});
+  renderFineTable();
+  toast(`Fine ₹${parseInt(amt).toLocaleString()} issued to ${name} (${plate}) · SMS & email sent`,'success');
+  document.getElementById('f-plate').value='';
+  type.selectedIndex=0;
+  document.getElementById('f-amount').value='';
+  document.getElementById('f-loc').value='';
+  document.getElementById('f-notes').value='';
+  document.getElementById('ownerCard').innerHTML='Enter a number plate to auto-lookup owner details.';
+}
+
+function renderFineTable(){
+  const tb=document.getElementById('fineTable');
+  if(!tb)return;
+  tb.innerHTML=issuedFines.map(f=>`
+    <tr>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${f.id}</td>
+      <td><span class="plate">${f.plate}</span></td>
+      <td style="font-size:12px;">${f.owner}</td>
+      <td><span class="badge badge-warn">${f.type}</span></td>
+      <td><span class="fine-amt" style="color:var(--accent);">₹${f.amt.toLocaleString()}</span></td>
+      <td><span class="badge ${f.status==='Paid'?'badge-green':'badge-red'}">${f.status}</span></td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted);">${f.time}</td>
+    </tr>
+  `).join('');
+}
+
+// ==================== CORRUPTION ACTIONS ====================
+function reviewAlert(btn, badge){
+  toast(`Loading body-cam footage for Officer BCP-${badge}...`,'warning');
+  setTimeout(()=>toast('Footage loaded — Forwarded to Internal Affairs division','success'),2000);
+  btn.textContent='Reviewing...'; btn.disabled=true;
+}
+function dismissAlert(btn){ btn.closest('.alert-item').style.opacity='0.4'; toast('Marked as false positive — logged','success'); }
+function escalateAlert(btn,badge){ toast(`Alert for BCP-${badge} escalated to DGP office ✓`,'warning'); btn.disabled=true; btn.textContent='Escalated ✓'; }
+
+// ==================== ANALYTICS BARS ====================
+function renderBars(){
+  const data=[
+    {label:'Signal',val:82,color:'var(--danger)'},
+    {label:'Helmet',val:89,color:'var(--warn)'},
+    {label:'Parking',val:34,color:'var(--purple)'},
+    {label:'Honking',val:42,color:'var(--warn)'},
+    {label:'Phone',val:18,color:'var(--danger)'},
+    {label:'Seatbelt',val:31,color:'var(--accent2)'},
+  ];
+  const max=Math.max(...data.map(d=>d.val));
+  const el=document.getElementById('barChart');
+  if(!el)return;
+  el.innerHTML=data.map(d=>`
+    <div class="bar-col">
+      <div class="bar-val">${d.val}</div>
+      <div class="bar" style="height:${Math.floor((d.val/max)*80)}px;background:${d.color};"></div>
+      <div class="bar-label">${d.label}</div>
+    </div>
+  `).join('');
+}
+
+// ==================== INIT ====================
+allViolations=generateViolations(30);
+renderRecentTable();
+renderViolationsTable(allViolations);
+renderAmbulance();
+renderHelmetTable();
+renderHonkTable();
+renderParkingTable();
+renderFineTable();
+renderBars();
+
+// Add some seed fines
+const seedFines=[
+  {id:'FIN-1000',plate:'KA-01-MF-2341',owner:'Rajesh Kumar',type:'Signal jumping',amt:500,status:'Unpaid',time:'09:12'},
+  {id:'FIN-999',plate:'KA-05-CD-3322',owner:'Mohammed Irfan',type:'No helmet',amt:1000,status:'Paid',time:'08:45'},
+  {id:'FIN-998',plate:'KA-02-AB-7891',owner:'Priya Sharma',type:'No seatbelt',amt:1000,status:'Unpaid',time:'08:20'},
+];
+issuedFines.push(...seedFines);
+renderFineTable();
+
+// Start noise viz when switching to honking
+document.querySelector('[onclick*="honking"]').addEventListener('click',()=>{
+  setTimeout(startNoiseViz,100);
+});
+
+// Auto-refresh dashboard stats
+setInterval(()=>{
+  const el=document.getElementById('s-violations');
+  if(el) el.textContent=parseInt(el.textContent.replace(/,/g,''))+ (Math.random()>0.7?1:0);
+},4000);
+</script>
+</body>
+</html>
